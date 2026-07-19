@@ -1,0 +1,201 @@
+model/ITarefa.java
+
+package model;
+
+public interface ITarefa {
+    void concluir();
+}
+
+model/Tarefa.java
+
+package model;
+
+public class Tarefa implements ITarefa {
+    private String titulo;
+    private String descricao;
+    private boolean concluida;
+
+    public Tarefa(String titulo, String descricao) {
+        this.titulo = titulo;
+        this.descricao = descricao;
+        this.concluida = false;
+    }
+
+    @Override
+    public void concluir() {
+        concluida = true;
+    }
+
+    public String getTitulo() { return titulo; }
+    public void setTitulo(String titulo) { this.titulo = titulo; }
+    public String getDescricao() { return descricao; }
+    public void setDescricao(String descricao) { this.descricao = descricao; }
+    public boolean isConcluida() { return concluida; }
+
+    @Override
+    public String toString() {
+        String status = concluida ? "Concluída" : "Pendente";
+        return "Título: " + titulo +
+               "\nDescrição: " + descricao +
+               "\nStatus: " + status;
+    }
+}
+
+model/TarefaPrioritaria.java
+
+package model;
+
+public class TarefaPrioritaria extends Tarefa {
+    private String prioridade;
+
+    public TarefaPrioritaria(String titulo, String descricao, String prioridade) {
+        super(titulo, descricao);
+        this.prioridade = prioridade;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + "\nPrioridade: " + prioridade;
+    }
+}
+
+exceptions/TarefaNaoEncontradaException.java
+
+package exceptions;
+
+public class TarefaNaoEncontradaException extends Exception {
+    public TarefaNaoEncontradaException(String mensagem) {
+        super(mensagem);
+    }
+}
+
+controller/TaskManager.java
+
+package controller;
+
+import java.util.ArrayList;
+import model.Tarefa;
+import exceptions.TarefaNaoEncontradaException;
+
+public class TaskManager {
+    private ArrayList<Tarefa> tarefas;
+
+    public TaskManager() {
+        tarefas = new ArrayList<>();
+    }
+
+    public void adicionarTarefa(Tarefa tarefa) {
+        tarefas.add(tarefa);
+    }
+
+    public void listarTarefas() {
+        if (tarefas.isEmpty()) {
+            System.out.println("Nenhuma tarefa cadastrada.");
+        } else {
+            for (int i = 0; i < tarefas.size(); i++) {
+                System.out.println("Código: " + i);
+                System.out.println(tarefas.get(i));
+                System.out.println("----------------------");
+            }
+        }
+    }
+
+    public void concluirTarefa(int indice) throws TarefaNaoEncontradaException {
+        if (indice < 0 || indice >= tarefas.size()) {
+            throw new TarefaNaoEncontradaException("Tarefa não encontrada!");
+        }
+        tarefas.get(indice).concluir();
+    }
+
+    public void removerTarefa(int indice) throws TarefaNaoEncontradaException {
+        if (indice < 0 || indice >= tarefas.size()) {
+            throw new TarefaNaoEncontradaException("Tarefa não encontrada!");
+        }
+        tarefas.remove(indice);
+    }
+}
+
+app/Main.java
+
+package app;
+
+import java.util.Scanner;
+import controller.TaskManager;
+import model.Tarefa;
+import model.TarefaPrioritaria;
+import exceptions.TarefaNaoEncontradaException;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        TaskManager manager = new TaskManager();
+        int opcao;
+
+        do {
+            System.out.println("===== GERENCIADOR DE TAREFAS =====");
+            System.out.println("1 - Criar nova tarefa");
+            System.out.println("2 - Listar tarefas");
+            System.out.println("3 - Concluir tarefa");
+            System.out.println("4 - Remover tarefa");
+            System.out.println("5 - Sair");
+            System.out.print("Escolha uma opção: ");
+
+            try {
+                opcao = Integer.parseInt(scanner.nextLine());
+
+                switch (opcao) {
+                    case 1:
+                        System.out.print("Título: ");
+                        String titulo = scanner.nextLine();
+                        System.out.print("Descrição: ");
+                        String descricao = scanner.nextLine();
+                        System.out.print("É prioritária? (s/n): ");
+                        String resp = scanner.nextLine();
+
+                        if (resp.equalsIgnoreCase("s")) {
+                            System.out.print("Prioridade: ");
+                            String prioridade = scanner.nextLine();
+                            manager.adicionarTarefa(new TarefaPrioritaria(titulo, descricao, prioridade));
+                        } else {
+                            manager.adicionarTarefa(new Tarefa(titulo, descricao));
+                        }
+                        System.out.println("Tarefa cadastrada.");
+                        break;
+
+                    case 2:
+                        manager.listarTarefas();
+                        break;
+
+                    case 3:
+                        System.out.print("Código da tarefa: ");
+                        int codigoConcluir = Integer.parseInt(scanner.nextLine());
+                        manager.concluirTarefa(codigoConcluir);
+                        System.out.println("Tarefa concluída.");
+                        break;
+
+                    case 4:
+                        System.out.print("Código da tarefa: ");
+                        int codigoRemover = Integer.parseInt(scanner.nextLine());
+                        manager.removerTarefa(codigoRemover);
+                        System.out.println("Tarefa removida.");
+                        break;
+
+                    case 5:
+                        System.out.println("Encerrando...");
+                        break;
+
+                    default:
+                        System.out.println("Opção inválida.");
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("Entrada inválida. Digite um número.");
+                opcao = 0;
+            } catch (TarefaNaoEncontradaException e) {
+                System.out.println(e.getMessage());
+                opcao = 0;
+            }
+        } while (opcao != 5);
+
+        scanner.close();
+    }
+}
